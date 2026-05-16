@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Penjana Kad M.A.T KIKB Ke-4</title>
+    <!-- Tailwind CSS untuk gaya moden & responsif -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts untuk tipografi premium -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+        }
+
+        /* --- PRINT STYLES (Sangat Penting untuk Saiz Fizikal Tepat & Mengelakkan Terpotong) --- */
+        @media print {
+            /* Pastikan struktur halaman bebas daripada sebarang sekatan tinggi skrin */
+            html, body {
+                height: auto !important;
+                overflow: visible !important;
+                background: white !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            
+            body {
+                display: block !important; /* Tukar flex kepada block bagi membolehkan pembahagian mukasurat yang betul */
+            }
+
+            /* Sembunyikan semua elemen UI kawalan semasa mencetak */
+            aside, header, #toast, .no-print {
+                display: none !important;
+            }
+
+            main {
+                display: block !important;
+                height: auto !important;
+                overflow: visible !important;
+                background: white !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                width: auto !important;
+            }
+
+            #printArea {
+                display: block !important;
+                width: 210mm !important;
+                height: auto !important;
+                position: static !important;
+                transform: none !important; /* Elakkan herotan skala daripada zoom skrin */
+                margin: 0 auto !important;
+                padding: 0 !important;
+                overflow: visible !important;
+            }
+
+            /* Tetapan Saiz Kertas A4 Rasmi */
+            @page {
+                size: A4 portrait;
+                margin: 0;
+            }
+
+            /* Container Halaman A4 Fizikal (Dihadkan sedikit tinggi untuk mengelakkan ralat subpiksel) */
+            .a4-page {
+                width: 210mm !important;
+                height: 296mm !important; /* Ditetapkan 296mm (zon selamat) bagi mengelakkan limpahan halaman */
+                box-sizing: border-box !important;
+                display: grid !important;
+                gap: 0 !important;
+                page-break-inside: avoid !important; /* Halang pemotongan di tengah halaman */
+                page-break-after: always !important; /* Paksa helaian baharu selepas cukup 12 kad */
+                break-after: page !important;
+                background: white !important;
+                box-shadow: none !important;
+                margin: 0 auto !important;
+                overflow: hidden !important; /* Kunci kandungan daripada melimpah keluar */
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            /* Kad Individu sewaktu dicetak */
+            .print-card {
+                box-sizing: border-box;
+                display: flex !important;
+                flex-direction: column !important;
+                justify-content: space-between !important;
+                align-items: center !important;
+                padding: 4mm !important;
+                position: relative !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+                /* Memaksa pencetak melukis latar belakang warna & gambar (pattern) pilihan pengguna */
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+        }
+
+        /* --- PREVIEW STYLES (Untuk paparan di skrin komputer/telefon) --- */
+        .preview-page {
+            width: 210mm;
+            height: 297mm;
+            box-sizing: border-box;
+            display: grid;
+            gap: 0;
+            background: white;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3), 0 8px 10px -6px rgba(0, 0, 0, 0.3);
+            margin-bottom: 2.5rem;
+            position: relative;
+        }
+
+        .preview-card {
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            padding: 4mm;
+            position: relative;
+            transition: all 0.2s ease;
+        }
+
+        /* Corak Latar Belakang Kad (Sutera Halus) */
+        .card-bg-pattern {
+            background-image: radial-gradient(circle at 1px 1px, rgba(0,0,0,0.03) 1px, transparent 0);
+            background-size: 8px 8px;
+        }
+
+        /* Garisan Panduan Potong */
+        .guide-solid {
+            border: 0.5px solid #d1d5db;
+        }
+        .guide-dashed {
+            border: 0.5px dashed #9ca3af;
+        }
+        .guide-dotted {
+            border: 0.5px dotted #6b7280;
+        }
+        .guide-none {
+            border: 0.5px solid transparent;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col md:flex-row overflow-x-hidden">
+
+    <!-- SIDEBAR KAWALAN (Kiri) -->
+    <aside class="w-full md:w-[420px] bg-slate-800 border-r border-slate-700 flex flex-col max-h-screen overflow-y-auto no-print">
+        <!-- Logo & Tajuk App -->
+        <div class="p-6 border-b border-slate-700 bg-slate-850">
+            <div class="flex items-center gap-3">
+                <img src="https://i.postimg.cc/9M3YXPPF/kikb_logo_small.png" alt="Logo KIKB" class="h-10 w-auto">
+                <div>
+                    <h1 class="font-extrabold text-lg text-amber-400 tracking-tight">KIKB CardGenerator</h1>
+                    <p class="text-xs text-slate-400">Penjana Kad A4 Tersusun Sejajar</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tetapan Form -->
+        <div class="p-6 space-y-6 flex-1">
+            <!-- Bahagian 1: Kandungan Kad -->
+            <div class="space-y-4">
+                <h2 class="text-sm font-bold text-slate-400 uppercase tracking-wider">Kandungan Utama</h2>
+                
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Tajuk Header Kad</label>
+                    <input type="text" id="headerText" value="MESYUARAT AGUNG TAHUNAN KIKB KALI KE-4 (2026)" 
+                           class="w-full bg-slate-950 border border-slate-600 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Pautan Logo KIKB</label>
+                    <input type="text" id="logoUrl" value="https://i.postimg.cc/9M3YXPPF/kikb_logo_small.png" 
+                           class="w-full bg-slate-950 border border-slate-600 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">No. Mula</label>
+                        <input type="number" id="startNum" value="1" min="1"
+                               class="w-full bg-slate-950 border border-slate-600 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">No. Akhir</label>
+                        <input type="number" id="endNum" value="94" min="1"
+                               class="w-full bg-slate-950 border border-slate-600 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Nota Kustom Bawah Kad</label>
+                    <input type="text" id="footerText" value="KOPERASI ILP KUANTAN BERHAD" 
+                           class="w-full bg-slate-950 border border-slate-600 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500">
+                </div>
+            </div>
+
+            <!-- BAHAGIAN: Pelarasan Fizikal Kad & Margin A4 (Mengelakkan Pemotongan Kad) -->
+            <div class="space-y-4 pt-4 border-t border-slate-700 bg-slate-800/50 p-3 rounded-lg border border-dashed border-slate-600">
+                <h2 class="text-sm font-bold text-amber-400 uppercase tracking-wider flex items-center gap-1.5">
+                    ⚙️ Pelarasan Fizikal & Margin
+                </h2>
+                
+                <div>
+                    <div class="flex justify-between text-xs mb-1">
+                        <span class="text-slate-300">Tinggi Kad (Saranan: 70mm)</span>
+                        <span id="cardHeightLabel" class="text-amber-400 font-bold">70mm</span>
+                    </div>
+                    <input type="range" id="cardHeight" min="65" max="75" value="70" class="w-full accent-amber-500">
+                    <p class="text-[10px] text-slate-400 mt-0.5">Memastikan 4 baris kad muat sempurna dalam had A4.</p>
+                </div>
+
+                <div>
+                    <div class="flex justify-between text-xs mb-1">
+                        <span class="text-slate-300">Lebar Kad (Saranan: 60mm)</span>
+                        <span id="cardWidthLabel" class="text-amber-400 font-bold">60mm</span>
+                    </div>
+                    <input type="range" id="cardWidth" min="55" max="65" value="60" class="w-full accent-amber-500">
+                </div>
+
+                <div>
+                    <div class="flex justify-between text-xs mb-1">
+                        <span class="text-slate-300">Margin Kertas Atas & Bawah</span>
+                        <span id="tbMarginLabel" class="text-amber-400 font-bold">8.5mm</span>
+                    </div>
+                    <input type="range" id="tbMargin" min="0" max="15" step="0.5" value="8.5" class="w-full accent-amber-500">
+                    <p class="text-[10px] text-slate-400 mt-0.5">Menolak kedudukan kad ke dalam zon selamat cetakan pencetak.</p>
+                </div>
+
+                <!-- SLIDER BARU: Melaras Ketinggian/Saiz Logo Dinamik -->
+                <div class="border-t border-slate-700/50 pt-3">
+                    <div class="flex justify-between text-xs mb-1">
+                        <span class="text-slate-300">Tinggi / Saiz Logo</span>
+                        <span id="logoHeightLabel" class="text-amber-400 font-bold">18px</span>
+                    </div>
+                    <input type="range" id="logoHeight" min="12" max="36" value="18" class="w-full accent-amber-500">
+                    <p class="text-[10px] text-slate-400 mt-0.5">Besarkan atau kecilkan logo rasmi pada kad.</p>
+                </div>
+            </div>
+
+            <!-- Bahagian 3: Tema Warna & Gaya -->
+            <div class="space-y-4 pt-4 border-t border-slate-700">
+                <h2 class="text-sm font-bold text-slate-400 uppercase tracking-wider">Reka Bentuk & Gaya</h2>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-2">Tema Warna Utama</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="setTheme('gold')" id="btn-theme-gold" class="theme-btn px-3 py-2 rounded-lg text-xs font-semibold border border-amber-500 bg-amber-500/10 text-amber-300">
+                            ✨ Gold Premium
+                        </button>
+                        <button onclick="setTheme('navy')" id="btn-theme-navy" class="theme-btn px-3 py-2 rounded-lg text-xs font-semibold border border-slate-600 hover:border-blue-400 text-slate-300">
+                            🔵 Navy Corporate
+                        </button>
+                        <button onclick="setTheme('emerald')" id="btn-theme-emerald" class="theme-btn px-3 py-2 rounded-lg text-xs font-semibold border border-slate-600 hover:border-emerald-400 text-slate-300">
+                            🟢 Emerald Green
+                        </button>
+                        <button onclick="setTheme('minimal')" id="btn-theme-minimal" class="theme-btn px-3 py-2 rounded-lg text-xs font-semibold border border-slate-600 hover:border-slate-400 text-slate-300">
+                            🕶️ Hitam Minimal
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-2">Gaya Garisan Potong (A4)</label>
+                    <select id="guideStyle" class="w-full bg-slate-950 border border-slate-600 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500">
+                        <option value="guide-dashed" selected>Garis Putus-Putus (Dashed)</option>
+                        <option value="guide-solid">Garis Halus (Solid)</option>
+                        <option value="guide-dotted">Garis Titik (Dotted)</option>
+                        <option value="guide-none">Tiada Garisan (Bebas Sempadan)</option>
+                    </select>
+                </div>
+
+                <!-- Ink Saver Mode -->
+                <div class="flex items-center justify-between p-3 bg-slate-900/50 rounded-lg border border-slate-700">
+                    <div>
+                        <h4 class="text-xs font-bold text-slate-200">Mod Mesra Dakwat (Ink-Saver)</h4>
+                        <p class="text-[10px] text-slate-400">Hilangkan corak halus belakang kad</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="inkSaver" class="sr-only peer">
+                        <div class="w-9 h-5 bg-slate-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-amber-500"></div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Bahagian 4: Ukuran Mikro (Fine-tuning) -->
+            <div class="space-y-4 pt-4 border-t border-slate-700">
+                <h2 class="text-sm font-bold text-slate-400 uppercase tracking-wider">Pelarasan Skala Fon</h2>
+                
+                <div>
+                    <div class="flex justify-between text-xs mb-1">
+                        <span class="text-slate-300">Saiz No. Giliran</span>
+                        <span id="numSizeLabel" class="text-amber-400 font-bold">36px</span>
+                    </div>
+                    <input type="range" id="numSize" min="24" max="48" value="36" class="w-full accent-amber-500">
+                </div>
+                
+                <div>
+                    <div class="flex justify-between text-xs mb-1">
+                        <span class="text-slate-300">Saiz Tajuk Header</span>
+                        <span id="headerSizeLabel" class="text-amber-400 font-bold">10px</span>
+                    </div>
+                    <input type="range" id="headerSize" min="8" max="14" value="10" class="w-full accent-amber-500">
+                </div>
+            </div>
+        </div>
+
+        <!-- Butang Cetak & Arahan -->
+        <div class="p-6 border-t border-slate-700 bg-slate-900 sticky bottom-0 z-10">
+            <button onclick="triggerPrint()" class="w-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 font-extrabold py-3.5 px-4 rounded-xl shadow-lg shadow-amber-500/10 hover:shadow-amber-500/20 active:scale-[0.98] transition-all flex items-center justify-center gap-2 text-sm uppercase tracking-wider">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4" />
+                </svg>
+                Cetak Kad Sekarang
+            </button>
+            <p class="text-[10px] text-slate-400 text-center mt-3">Sila pastikan "Scale" ditetapkan kepada 100% semasa mencetak.</p>
+        </div>
+    </aside>
+
+    <!-- PREVIEW AREA (Kanan) -->
+    <main class="flex-1 flex flex-col h-screen bg-slate-950 overflow-hidden relative">
+        <!-- Top Toolbar -->
+        <header class="p-4 bg-slate-900 border-b border-slate-850 flex flex-wrap gap-4 items-center justify-between z-20 no-print">
+            <div class="flex items-center gap-2">
+                <span class="flex h-3 w-3 relative">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+                </span>
+                <span class="text-xs font-semibold text-slate-300">Pratonton Kertas Cetakan A4</span>
+            </div>
+            
+            <div class="flex items-center gap-4 text-xs">
+                <div>Jumlah Kad: <span id="infoTotalCards" class="font-bold text-amber-400">0</span> keping</div>
+                <div>Jumlah Helaian A4: <span id="infoTotalPages" class="font-bold text-amber-400">0</span> helai</div>
+                
+                <!-- Zoom Controller -->
+                <div class="flex items-center gap-2 bg-slate-950 border border-slate-700 rounded-lg p-1">
+                    <button onclick="adjustZoom(-10)" class="px-2 py-0.5 hover:bg-slate-800 rounded font-bold">-</button>
+                    <span id="zoomPercent" class="font-semibold px-1">55%</span>
+                    <button onclick="adjustZoom(10)" class="px-2 py-0.5 hover:bg-slate-800 rounded font-bold">+</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Kertas A4 Dinamik (Satu-satunya Kontena Utama yang boleh diskrol) -->
+        <div class="flex-1 p-8 flex flex-col items-center justify-start overflow-y-auto">
+            <div id="printArea" class="transition-transform duration-200 origin-top flex flex-col items-center">
+                <!-- Halaman-halaman A4 akan dijana di sini melalui Javascript -->
+            </div>
+        </div>
+    </main>
+
+    <!-- NOTIFIKASI TOAST -->
+    <div id="toast" class="fixed bottom-6 right-6 bg-slate-800 border-l-4 border-amber-500 text-slate-100 px-4 py-3 rounded shadow-xl transform translate-y-20 opacity-0 transition-all duration-300 z-50 flex items-center gap-3">
+        <span class="text-amber-500">⚠️</span>
+        <span id="toastMsg" class="text-xs font-semibold">Berjaya dikemaskini!</span>
+    </div>
+
+    <script>
+        // Pilihan Tema Warna
+        const themes = {
+            gold: {
+                primary: '#d97706', // amber-600
+                border: '#f59e0b', // amber-500
+                accent: '#fef3c7', // amber-100
+                text: '#1e293b', // slate-800
+                numColor: '#d97706',
+                accentBg: 'rgba(217, 119, 6, 0.08)'
+            },
+            navy: {
+                primary: '#1e3a8a', // blue-900
+                border: '#3b82f6', // blue-500
+                accent: '#eff6ff', // blue-50
+                text: '#0f172a', // slate-900
+                numColor: '#1e3a8a',
+                accentBg: 'rgba(30, 58, 138, 0.08)'
+            },
+            emerald: {
+                primary: '#059669', // emerald-600
+                border: '#10b981', // emerald-500
+                accent: '#ecfdf5', // emerald-50
+                text: '#064e3b', // emerald-950
+                numColor: '#059669',
+                accentBg: 'rgba(5, 150, 105, 0.08)'
+            },
+            minimal: {
+                primary: '#000000',
+                border: '#4b5563', // gray-600
+                accent: '#f9fafb', // gray-50
+                text: '#000000',
+                numColor: '#111827',
+                accentBg: 'rgba(0, 0, 0, 0.05)'
+            }
+        };
+
+        let currentTheme = 'gold';
+        let currentZoom = 55; // Set zoom lalai kepada 55%
+
+        // Elemen-elemen DOM utama
+        const headerTextInput = document.getElementById('headerText');
+        const logoUrlInput = document.getElementById('logoUrl');
+        const startNumInput = document.getElementById('startNum');
+        const endNumInput = document.getElementById('endNum');
+        const footerTextInput = document.getElementById('footerText');
+        const guideStyleSelect = document.getElementById('guideStyle');
+        const inkSaverInput = document.getElementById('inkSaver');
+        const numSizeInput = document.getElementById('numSize');
+        const headerSizeInput = document.getElementById('headerSize');
+        
+        // Elemen Pelarasan Fizikal Kad & Margin
+        const cardWidthInput = document.getElementById('cardWidth');
+        const cardHeightInput = document.getElementById('cardHeight');
+        const tbMarginInput = document.getElementById('tbMargin');
+        
+        // Elemen Pelarasan Logo Baharu
+        const logoHeightInput = document.getElementById('logoHeight');
+
+        // Label-label ukuran
+        const numSizeLabel = document.getElementById('numSizeLabel');
+        const headerSizeLabel = document.getElementById('headerSizeLabel');
+        const cardWidthLabel = document.getElementById('cardWidthLabel');
+        const cardHeightLabel = document.getElementById('cardHeightLabel');
+        const tbMarginLabel = document.getElementById('tbMarginLabel');
+        const logoHeightLabel = document.getElementById('logoHeightLabel');
+
+        const printArea = document.getElementById('printArea');
+        const zoomPercent = document.getElementById('zoomPercent');
+
+        // Papan info atas
+        const infoTotalCards = document.getElementById('infoTotalCards');
+        const infoTotalPages = document.getElementById('infoTotalPages');
+
+        // Mengatur Tema Warna Aktif
+        function setTheme(themeName) {
+            currentTheme = themeName;
+            document.querySelectorAll('.theme-btn').forEach(btn => {
+                btn.className = "theme-btn px-3 py-2 rounded-lg text-xs font-semibold border border-slate-600 hover:border-slate-400 text-slate-300";
+            });
+            const activeBtn = document.getElementById(`btn-theme-${themeName}`);
+            if (activeBtn) {
+                if (themeName === 'gold') activeBtn.className = "theme-btn px-3 py-2 rounded-lg text-xs font-semibold border border-amber-500 bg-amber-500/10 text-amber-300";
+                if (themeName === 'navy') activeBtn.className = "theme-btn px-3 py-2 rounded-lg text-xs font-semibold border border-blue-500 bg-blue-500/10 text-blue-300";
+                if (themeName === 'emerald') activeBtn.className = "theme-btn px-3 py-2 rounded-lg text-xs font-semibold border border-emerald-500 bg-emerald-500/10 text-emerald-300";
+                if (themeName === 'minimal') activeBtn.className = "theme-btn px-3 py-2 rounded-lg text-xs font-semibold border border-slate-400 bg-slate-400/10 text-slate-200";
+            }
+            generateCards();
+        }
+
+        // Pengatur Zoom Pratonton
+        function adjustZoom(amount) {
+            currentZoom = Math.min(Math.max(currentZoom + amount, 30), 120);
+            zoomPercent.innerText = `${currentZoom}%`;
+            printArea.style.transform = `scale(${currentZoom / 100})`;
+        }
+
+        // Tunjukkan Toast Maklum balas ringkas
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toastMsg');
+            toastMsg.innerText = message;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+            
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        // Fungsi dinamik menyuntik tetapan CSS ukuran grid mengikut parameter slider
+        function applyGridStyleRules() {
+            const cardWidth = parseInt(cardWidthInput.value) || 60;
+            const cardHeight = parseInt(cardHeightInput.value) || 70;
+            const tbMargin = parseFloat(tbMarginInput.value) || 8.5;
+
+            // Hitung secara automatik margin sisi kiri/kanan untuk memastikan grid kad di tengah (center) helaian A4
+            const lrMargin = (210 - (3 * cardWidth)) / 2;
+
+            // Kemaskini label
+            cardWidthLabel.innerText = `${cardWidth}mm`;
+            cardHeightLabel.innerText = `${cardHeight}mm`;
+            tbMarginLabel.innerText = `${tbMargin}mm`;
+
+            let styleTag = document.getElementById('dynamic-layout-style');
+            if (!styleTag) {
+                styleTag = document.createElement('style');
+                styleTag.id = 'dynamic-layout-style';
+                document.head.appendChild(styleTag);
+            }
+
+            styleTag.innerHTML = `
+                /* Menetapkan ukuran tepat grid A4 untuk cetakan dan skrin */
+                .a4-page, .preview-page {
+                    padding-left: ${lrMargin}mm !important;
+                    padding-right: ${lrMargin}mm !important;
+                    padding-top: ${tbMargin}mm !important;
+                    padding-bottom: ${tbMargin}mm !important;
+                    grid-template-columns: repeat(3, ${cardWidth}mm) !important;
+                    grid-template-rows: repeat(4, ${cardHeight}mm) !important;
+                }
+                .print-card, .preview-card {
+                    width: ${cardWidth}mm !important;
+                    height: ${cardHeight}mm !important;
+                }
+            `;
+        }
+
+        // Bina Semua Kad mengikut parameter
+        function generateCards() {
+            const startNum = parseInt(startNumInput.value) || 1;
+            const endNum = parseInt(endNumInput.value) || 1;
+            const headerText = headerTextInput.value || "";
+            const logoUrl = logoUrlInput.value || "https://i.postimg.cc/9M3YXPPF/kikb_logo_small.png";
+            const footerText = footerTextInput.value || "";
+            const guideStyle = guideStyleSelect.value;
+            const inkSaver = inkSaverInput.checked;
+            
+            const numSize = numSizeInput.value;
+            const headerSize = headerSizeInput.value;
+            const logoHeight = logoHeightInput.value; // Dapatkan nilai saiz logo
+
+            // Kemaskini teks label skala fon dan saiz logo
+            numSizeLabel.innerText = `${numSize}px`;
+            headerSizeLabel.innerText = `${headerSize}px`;
+            logoHeightLabel.innerText = `${logoHeight}px`;
+
+            if (startNum > endNum) {
+                showToast("Sila pastikan Nombor Mula tidak melebihi Nombor Akhir!");
+                return;
+            }
+
+            // Sapukan gaya grid dinamik dahulu sebelum menjana kad
+            applyGridStyleRules();
+
+            // Dapatkan tetapan tema warna
+            const theme = themes[currentTheme];
+            
+            // Bersihkan kawasan pratonton
+            printArea.innerHTML = "";
+
+            const totalCards = endNum - startNum + 1;
+            const cardsPerPage = 12; // Tetap 12 keping kad untuk susun atur A4
+            const totalPages = Math.ceil(totalCards / cardsPerPage);
+
+            infoTotalCards.innerText = totalCards;
+            infoTotalPages.innerText = totalPages;
+
+            let cardIndex = startNum;
+
+            // Menghasilkan halaman demi halaman A4
+            for (let page = 0; page < totalPages; page++) {
+                const pageContainer = document.createElement('div');
+                pageContainer.className = "a4-page preview-page"; 
+                
+                // Menjana tepat 12 slot pada setiap helaian
+                for (let slot = 0; slot < cardsPerPage; slot++) {
+                    const cardElement = document.createElement('div');
+                    
+                    if (cardIndex <= endNum) {
+                        // Slot berisi maklumat kad
+                        cardElement.className = `preview-card print-card ${guideStyle} ${inkSaver ? '' : 'card-bg-pattern'} relative select-none`;
+                        cardElement.style.color = theme.text;
+                        
+                        // Lapisan hiasan bucu tajam bergaya profesional
+                        const patternStyle = inkSaver ? 'background-color: #ffffff; border-top: 4px solid #d1d5db;' : `background-color: ${theme.accent}; border-top: 4px solid ${theme.primary};`;
+                        cardElement.setAttribute('style', `${patternStyle} color: ${theme.text};`);
+
+                        // Bina struktur dalaman kad (Menggunakan tinggi logo dinamik melalui inline-style)
+                        cardElement.innerHTML = `
+                            <!-- Header Logo & Nama Organisasi -->
+                            <div class="w-full flex flex-col items-center text-center mt-0.5">
+                                <img src="${logoUrl}" alt="KIKB" class="w-auto object-contain mb-1" style="height: ${logoHeight}px;" onerror="this.src='https://i.postimg.cc/9M3YXPPF/kikb_logo_small.png'">
+                                <h3 class="font-bold tracking-wider leading-tight text-slate-800" style="font-size: ${headerSize}px; letter-spacing: 0.05em;">
+                                    ${headerText}
+                                </h3>
+                                <div class="w-12 h-[2px] mt-1 rounded" style="background-color: ${theme.primary};"></div>
+                            </div>
+
+                            <!-- Bahagian Utama: Nombor Ahli / Kehadiran -->
+                            <div class="flex-1 flex flex-col items-center justify-center relative my-0.5 w-full">
+                                <div class="absolute inset-0 flex items-center justify-center opacity-5 pointer-events-none">
+                                    <span class="font-extrabold text-[65px]" style="color: ${theme.primary};">KIKB</span>
+                                </div>
+                                <div class="z-10 flex items-center justify-center rounded-full border-[3px]" 
+                                     style="width: 38mm; height: 26mm; border-color: ${theme.primary}; background-color: white; box-shadow: 0 3px 5px -1px rgba(0,0,0,0.05);">
+                                    <span class="font-extrabold leading-none tracking-tight" style="font-size: ${numSize}px; color: ${theme.numColor}; font-family: 'Plus Jakarta Sans', sans-serif;">
+                                        ${String(cardIndex).padStart(3, '0')}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <!-- Footer Kad -->
+                            <div class="w-full text-center mt-auto border-t pt-1" style="border-color: rgba(0,0,0,0.08);">
+                                <span class="font-bold tracking-widest text-slate-500 uppercase" style="font-size: 7.5px;">
+                                    ${footerText}
+                                </span>
+                            </div>
+                        `;
+                        cardIndex++;
+                    } else {
+                        // Slot kosong (jika jumlah kad tidak cukup bahagi 12 untuk memenuhi mukasurat terakhir)
+                        cardElement.className = `preview-card print-card ${guideStyle} relative bg-slate-50`;
+                        cardElement.innerHTML = `
+                            <div class="w-full h-full flex items-center justify-center border border-dashed border-slate-200 rounded-lg">
+                                <span class="text-[9px] text-slate-300 font-bold tracking-wider">KOSONG</span>
+                            </div>
+                        `;
+                    }
+                    
+                    pageContainer.appendChild(cardElement);
+                }
+                
+                printArea.appendChild(pageContainer);
+            }
+        }
+
+        // Mencetuskan Tindakan Cetak
+        function triggerPrint() {
+            showToast("Menyediakan dokumen untuk dicetak...");
+            setTimeout(() => {
+                window.print();
+            }, 500);
+        }
+
+        // Pendaftaran Event Listeners untuk pengesanan perubahan secara langsung (Real-time update)
+        const inputs = [
+            headerTextInput, logoUrlInput, startNumInput, endNumInput, 
+            footerTextInput, guideStyleSelect, inkSaverInput, numSizeInput, 
+            headerSizeInput, cardWidthInput, cardHeightInput, tbMarginInput,
+            logoHeightInput
+        ];
+        inputs.forEach(input => {
+            input.addEventListener('input', generateCards);
+            input.addEventListener('change', generateCards);
+        });
+
+        // Tetapan mula-mula sewaktu aplikasi dimuatkan
+        window.onload = function() {
+            // Skala lalai mengikut lebar skrin semasa
+            if (window.innerWidth < 768) {
+                currentZoom = 30; // Zoom lebih kecil untuk peranti mudah alih
+            } else if (window.innerWidth < 1200) {
+                currentZoom = 45;
+            } else {
+                currentZoom = 55;
+            }
+            zoomPercent.innerText = `${currentZoom}%`;
+            printArea.style.transform = `scale(${currentZoom / 100})`;
+            
+            generateCards();
+        };
+    </script>
+</body>
+</html>
